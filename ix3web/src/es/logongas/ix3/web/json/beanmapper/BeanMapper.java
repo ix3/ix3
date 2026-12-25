@@ -82,8 +82,24 @@ public final class BeanMapper {
         return this.deletePropertyNameList.getPropertyDirection(propertyNameDelete).isInToServer();
     }
 
+    /**
+     * Indica si una propiedad no se envía al cliente. Tampoco se envía si está borrada alguna de las propiedades que la contienen, es decir que si se borra "a.b" también está borrada "a.b.c"
+     *
+     * @param propertyNameDelete Nombre de la propiedad
+     * @return true si no se envía al cliente
+     */
     public boolean isDeleteOutProperty(String propertyNameDelete) {
-        return this.deletePropertyNameList.getPropertyDirection(propertyNameDelete).isOutFromServer();
+        String propertyName = propertyNameDelete;
+
+        while (this.deletePropertyNameList.getPropertyDirection(propertyName).isOutFromServer() == false) {
+            int indexPoint = propertyName.lastIndexOf(".");
+            if (indexPoint < 0) {
+                return false;
+            }
+            propertyName = propertyName.substring(0, indexPoint);
+        }
+
+        return true;
     }
 
     /**

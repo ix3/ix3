@@ -119,6 +119,20 @@ public class BeanMapperTest {
     }    
     
 
+    @Test
+    public void testIsDeleteOutPropertyAnidada() {
+        System.out.println("isDeleteOutPropertyAnidada");
+        BeanMapper beanMapper = new BeanMapper(BeanTestA.class, "prop1,prop2.beanTestC,prop3,<prop4,prop5>", null);
+        assertEquals(true, beanMapper.isDeleteOutProperty("prop1.beanTestC"));
+        assertEquals(true, beanMapper.isDeleteOutProperty("prop1.beanTestC.otra"));
+        assertEquals(true, beanMapper.isDeleteOutProperty("prop2.beanTestC.otra"));
+        assertEquals(true, beanMapper.isDeleteOutProperty("prop4.otra"));
+        assertEquals(false, beanMapper.isDeleteOutProperty("prop2"));
+        assertEquals(false, beanMapper.isDeleteOutProperty("prop2.otra"));
+        assertEquals(false, beanMapper.isDeleteOutProperty("prop33.otra"));
+        assertEquals(false, beanMapper.isDeleteOutProperty("prop5.otra"));
+    }
+
     public void testIsExpandProperty1() {
         System.out.println("isExpandProperty 1");
         String propertyNameAllow = "prop2.beanTestC";

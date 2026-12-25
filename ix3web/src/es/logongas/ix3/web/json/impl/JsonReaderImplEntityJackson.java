@@ -30,6 +30,7 @@ import es.logongas.ix3.service.CRUDService;
 import es.logongas.ix3.service.CRUDServiceFactory;
 import es.logongas.ix3.web.json.JsonReader;
 import es.logongas.ix3.web.json.beanmapper.BeanMapper;
+import es.logongas.ix3.web.util.PrimaryKeyUtil;
 import java.beans.BeanInfo;
 import java.beans.Introspector;
 import java.beans.PropertyDescriptor;
@@ -106,7 +107,7 @@ public class JsonReaderImplEntityJackson implements JsonReader {
 
             CRUDService crudService = crudServiceFactory.getService(metaData.getType());
 
-            if (emptyKey(getValueFromBean(jsonObj, metaData.getPrimaryKeyPropertyName())) == false) {
+            if (PrimaryKeyUtil.isEmpty(getValueFromBean(jsonObj, metaData.getPrimaryKeyPropertyName())) == false) {
                 //Si hay clave primaria es que hay que leerla entidad pq ya existe
                 Serializable primaryKey = (Serializable) getValueFromBean(jsonObj, metaData.getPrimaryKeyPropertyName());
                 entity = crudService.read(dataSession, primaryKey);
@@ -326,27 +327,6 @@ public class JsonReaderImplEntityJackson implements JsonReader {
             }
 
         }
-    }
-
-    private boolean emptyKey(Object primaryKey) {
-        if (primaryKey == null) {
-            return true;
-        }
-        if (primaryKey instanceof Number) {
-            Number number = (Number) primaryKey;
-            if (number.longValue() == 0) {
-                return true;
-            }
-        }
-
-        if (primaryKey instanceof String) {
-            String s = (String) primaryKey;
-            if (s.trim().equals("")) {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     /**

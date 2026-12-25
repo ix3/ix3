@@ -71,9 +71,10 @@ public class SearchHelper {
      *
      * @param metaData Metadatos de la que se quieren ordenar
      * @param orderBy Debe tener la forma de "[campo [asc desc],](campo [asc desc])*)
+     * @param beanMapper Se descartan los campos que no se envían al cliente. Puede ser null.
      * @return
      */
-    public List<Order> getOrders(MetaData metaData, String orderBy) {
+    public List<Order> getOrders(MetaData metaData, String orderBy, BeanMapper beanMapper) {
         List<Order> orders = new ArrayList<Order>();
 
         if ((orderBy != null) && (orderBy.trim().isEmpty() == false)) {
@@ -92,6 +93,12 @@ public class SearchHelper {
 
                 if (metaData.getPropertiesMetaData().get(fieldName) == null) {
                     throw new RuntimeException("No existe el campo de ordenación '" + fieldName + "' en la entidad '" + metaData.getType().getName() + "'");
+                }
+
+                //Comprobar que no estamos ordenando por una columna de la que no podemos obtener datos.
+                if ((beanMapper != null) && (beanMapper.isDeleteOutProperty(fieldName))) {
+                    log.warn("Eliminada ordenación '" + fieldName + "' en consulta de la entidad '" + metaData + "'");
+                    continue;
                 }
 
                 if ((orderName == null) || (orderName.trim().length() == 0)) {

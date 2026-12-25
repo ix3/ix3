@@ -39,6 +39,7 @@ import es.logongas.ix3.web.json.beanmapper.BeanMapper;
 import es.logongas.ix3.web.json.JsonReader;
 import es.logongas.ix3.web.json.beanmapper.Expands;
 import es.logongas.ix3.web.util.ControllerHelper;
+import es.logongas.ix3.web.util.PrimaryKeyUtil;
 import es.logongas.ix3.web.util.exception.ExceptionHelper;
 import java.util.ArrayList;
 import java.util.List;
@@ -122,12 +123,12 @@ public class CrudRestController {
             }
             CRUDBusinessProcess crudBusinessProcess = crudBusinessProcessFactory.getBusinessProcess(metaData.getType());
 
-            List<Order> orders = searchHelper.getOrders(metaData, httpServletRequest.getParameter(PARAMETER_ORDERBY));
+            BeanMapper beanMapper=controllerHelper.getBeanMapper(httpServletRequest);
+            List<Order> orders = searchHelper.getOrders(metaData, httpServletRequest.getParameter(PARAMETER_ORDERBY), beanMapper);
             PageRequest pageRequest = searchHelper.getPageRequest(httpServletRequest.getParameter(PARAMETER_PAGENUMBER), httpServletRequest.getParameter(PARAMETER_PAGESIZE));
             SearchResponse searchResponse = searchHelper.getSearchResponse(httpServletRequest.getParameter(PARAMETER_DISTINCT));
             String namedSearch = httpServletRequest.getParameter(PARAMETER_NAMEDSEARCH);
             Map<String, String[]> parametersMap = controllerHelper.getParameterMap(httpServletRequest);
-            BeanMapper beanMapper=controllerHelper.getBeanMapper(httpServletRequest);
                     
             Object result;
             if ((namedSearch != null) && (namedSearch.trim().equals("") == false)) {
@@ -246,6 +247,12 @@ public class CrudRestController {
 
             JsonReader jsonReader = jsonFactory.getJsonReader(metaData.getType());
             Object entity = jsonReader.fromJson(jsonIn, controllerHelper.getBeanMapper(httpServletRequest), dataSession);
+
+            //Si trae la clave primaria de una fila que ya existe, el JsonReader la habrá leido y el insert acabaría siendo un update sin comprobar los permisos de update.
+            Object primaryKey = ReflectionUtil.getValueFromBean(entity, metaData.getPrimaryKeyPropertyName());
+            if (PrimaryKeyUtil.isEmpty(primaryKey) == false) {
+                throw new BusinessException("No se puede insertar una entidad que ya tiene clave primaria");
+            }
 
             CRUDBusinessProcess crudBusinessProcess = crudBusinessProcessFactory.getBusinessProcess(metaData.getType());
 
