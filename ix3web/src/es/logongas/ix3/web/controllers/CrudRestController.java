@@ -224,7 +224,7 @@ public class CrudRestController {
             CRUDBusinessProcess crudBusinessProcess = crudBusinessProcessFactory.getBusinessProcess(metaData.getType());
             Map<String, String[]> parametersMap = controllerHelper.getParameterMap(httpServletRequest);
 
-            Map<String, Object> initialProperties = searchHelper.getPropertiesFromParameters(metaData, searchHelper.removeDollarParameters(parametersMap), dataSession);
+            Map<String, Object> initialProperties = searchHelper.getPropertiesFromParameters(principal, metaData, searchHelper.removeDollarParameters(parametersMap), dataSession);
             Object entity = crudBusinessProcess.create(new CRUDBusinessProcess.CreateArguments(principal, dataSession, initialProperties));
 
             controllerHelper.objectToHttpResponse(new HttpResult(metaData.getType(), entity), httpServletRequest, httpServletResponse);

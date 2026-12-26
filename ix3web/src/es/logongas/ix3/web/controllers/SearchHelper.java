@@ -17,6 +17,7 @@ package es.logongas.ix3.web.controllers;
 
 import es.logongas.ix3.businessprocess.BusinessProcess;
 import es.logongas.ix3.businessprocess.CRUDBusinessProcess;
+import es.logongas.ix3.businessprocess.CRUDBusinessProcessFactory;
 import es.logongas.ix3.core.BusinessException;
 import es.logongas.ix3.core.Order;
 import es.logongas.ix3.core.OrderDirection;
@@ -65,6 +66,8 @@ public class SearchHelper {
     private MetaDataFactory metaDataFactory;
     @Autowired
     private CRUDServiceFactory crudServiceFactory;
+    @Autowired
+    private CRUDBusinessProcessFactory crudBusinessProcessFactory;
 
     /**
      * Como se ordenan los datos
@@ -256,14 +259,16 @@ public class SearchHelper {
     /**
      * Esta funcion transforma los valores iniciales de la petición HTTP en una serie de objetos. Si las propiedaes hacen referencia a una propiedad de una entida o a una clave primaria de una entidad
      * se leerá dicha entidad Sino simplemente se pondrá el valor de la entidad.
+     * Las entidades se leen con los permisos del principal.
      *
+     * @param principal Usuario que hace la petición
      * @param metaData Metada desde la que se quiere
      * @param parameters
      * @param dataSession
      * @return
      * @throws BusinessException
      */
-    public Map<String, Object> getPropertiesFromParameters(MetaData metaData, Map<String, String[]> parameters, DataSession dataSession) throws BusinessException {
+    public Map<String, Object> getPropertiesFromParameters(Principal principal, MetaData metaData, Map<String, String[]> parameters, DataSession dataSession) throws BusinessException {
         Map<String, Object> newParameters = new LinkedHashMap<String, Object>();
 
         for (String propertyName : parameters.keySet()) {
@@ -316,7 +321,7 @@ public class SearchHelper {
                                 Serializable primaryKey = (Serializable) conversion.convertFromString(rawValue, primaryKeyType);
 
                                 realPropertyName = leftPropertyName;
-                                value = crudServiceFactory.getService(leftPropertyMetaData.getType()).read(dataSession, primaryKey);
+                                value = readEntity(principal, dataSession, leftPropertyMetaData.getType(), primaryKey);
 
                             } else {
                                 throw new RuntimeException("No se puede pasar una propiedad de una entidad, solo se permite la clave primaria:" + propertyName);
@@ -337,7 +342,7 @@ public class SearchHelper {
                     Serializable primaryKey = (Serializable) conversion.convertFromString(rawValue, primaryKeyType);
 
                     realPropertyName = propertyName;
-                    value = crudServiceFactory.getService(initialValueMetaData.getType()).read(dataSession, primaryKey);
+                    value = readEntity(principal, dataSession, initialValueMetaData.getType(), primaryKey);
 
                     break;
                 default:
@@ -348,6 +353,15 @@ public class SearchHelper {
         }
 
         return newParameters;
+    }
+
+    /**
+     * Lee una entidad con el proceso de negocio, y no con el servicio, para que se compruebe que el usuario tiene permiso para leerla.
+     */
+    private Object readEntity(Principal principal, DataSession dataSession, Class entityType, Serializable primaryKey) throws BusinessException {
+        CRUDBusinessProcess crudBusinessProcess = crudBusinessProcessFactory.getBusinessProcess(entityType);
+
+        return crudBusinessProcess.read(new CRUDBusinessProcess.ReadArguments(principal, dataSession, primaryKey));
     }
 
     public Object executeNamedSearchParameters(Principal principal, DataSession dataSession, CRUDBusinessProcess crudBusinessProcess, String namedSearch, Map<String, Object> filter, PageRequest pageRequest, List<Order> orders, SearchResponse searchResponse) throws BusinessException {
